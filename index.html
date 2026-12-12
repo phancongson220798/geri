@@ -3189,6 +3189,7 @@ new MutationObserver(all).observe(document.body,{childList:true});
 #xoOv button.xb:disabled{opacity:.4;cursor:default}
 #xoOv .xoCv{position:relative;flex:1;min-height:0;background:var(--card)}
 #xoOv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
+#xoOv .xoLv{display:flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--mu) 14%,var(--card))}#xoOv .xoLv[hidden]{display:none}#xoOv .xoLv .xb{min-height:34px;min-width:44px;padding:0 10px;border-color:transparent;background:transparent}#xoOv .xoLv .xb.on{background:var(--pri);color:#fff}
 #xoOv .xoH{padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);font-size:12px;color:var(--mu);text-align:center}
 @media(max-width:700px){#xoOv .xoT small{display:none}#xoOv .xoBar{gap:6px}}
 </style>
@@ -3199,6 +3200,7 @@ new MutationObserver(all).observe(document.body,{childList:true});
   <span class="xoS" id="xoS"></span><span class="xoSc" id="xoSc"></span>
   <div class="xoBt">
    <button type="button" class="xb" id="xoAi" title="Chơi với máy (bạn là X, máy là O)">Chơi với máy</button>
+    <span class="xoLv" id="xoLv" hidden role="group" aria-label="Độ khó"><button type="button" class="xb" data-lv="1" title="Máy đi sai sót, hay bỏ qua chặn">Dễ</button><button type="button" class="xb" data-lv="2" title="Mức mặc định">Vừa</button><button type="button" class="xb" data-lv="3" title="Máy tính trước nước đáp trả của bạn">Khó</button></span>
    <button type="button" class="xb" id="xoUn" title="Đi lại">↶ Đi lại</button>
    <button type="button" class="xb" id="xoNw">Ván mới</button>
    <button type="button" class="xb" id="xoCt" title="Về giữa bàn cờ">◎</button>
@@ -3213,7 +3215,7 @@ new MutationObserver(all).observe(document.body,{childList:true});
 <script>
 (()=>{
 const $=s=>document.querySelector(s),ov=$("#xoOv"),cv=$("#xoCv"),wrap=$("#xoCvW"),g=cv.getContext("2d");
-const B=new Map(),mv=[];let cs=40,cam={x:0,y:0},turn=1,win=null,ai=false,sc=[0,0,0],hov=null,busy=false,W=0,H=0,dpr=1;
+const B=new Map(),mv=[];let cs=40,cam={x:0,y:0},turn=1,win=null,ai=false,lvl=2,sc=[0,0,0],hov=null,busy=false,W=0,H=0,dpr=1;
 const key=(x,y)=>x+","+y,get=(x,y)=>B.get(key(x,y))||0,NM=["","X","O"];
 const dirs=[[1,0],[0,1],[1,1],[1,-1]];
 const dark=()=>{const t=document.documentElement.dataset.theme;return t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches)};
@@ -3238,7 +3240,7 @@ function draw(){if(ov.hidden)return;const d=dark();g.setTransform(dpr,0,0,dpr,0,
 function status(){const s=$("#xoS");s.className="xoS"+(win?" win":"");
  if(win){const p=B.get(key(win[0][0],win[0][1]));s.innerHTML=`🏆 <span class="${p===1?"x":"o"}">${NM[p]}</span> thắng!`}
  else s.innerHTML=`Lượt: <span class="${turn===1?"x":"o"}">${NM[turn]}</span>${ai&&turn===2?" (máy nghĩ…)":""}`;
- $("#xoSc").textContent=`X ${sc[1]} – ${sc[2]} O`;$("#xoUn").disabled=!mv.length||busy;$("#xoAi").classList.toggle("on",ai)}
+ $("#xoSc").textContent=`X ${sc[1]} – ${sc[2]} O`;$("#xoUn").disabled=!mv.length||busy;$("#xoAi").classList.toggle("on",ai);$("#xoLv").hidden=!ai;document.querySelectorAll("#xoLv .xb").forEach(b=>b.classList.toggle("on",+b.dataset.lv===lvl))}
 /* Caro Việt Nam: đúng 5 quân liên tiếp (6 trở lên không tính) và không bị đối thủ chặn cả hai đầu */
 function check(x,y,p){const q=3-p;for(const [dx,dy] of dirs){const L=[[x,y]];let e=0;for(const s of [1,-1]){let k=1;while(get(x+dx*s*k,y+dy*s*k)===p){L.push([x+dx*s*k,y+dy*s*k]);k++}if(get(x+dx*s*k,y+dy*s*k)===q)e++}if(L.length===5&&e<2)return L}return null}
 function place(x,y){if(win||get(x,y))return false;B.set(key(x,y),turn);mv.push([x,y,turn]);const w=check(x,y,turn);
@@ -3252,9 +3254,23 @@ function reset(){B.clear();mv.length=0;win=null;turn=1;busy=false;status();draw(
 /* ---- máy ---- */
 const S=(c,o)=>c>5?0:c===5?(o>0?1e6:0):c===4?(o===2?5e4:o===1?5e3:0):c===3?(o===2?5e3:o===1?300:0):c===2?(o===2?200:o===1?20:0):(o?2:0);
 function ev(x,y,p){let t=0;for(const [dx,dy] of dirs){let c=1,o=0;for(const s of [1,-1]){let k=1;while(get(x+dx*s*k,y+dy*s*k)===p){c++;k++}if(!get(x+dx*s*k,y+dy*s*k))o++}t+=S(c,o)}return t}
-function aiMove(){if(win){busy=false;return}const C=new Set();B.forEach((p,k)=>{const [x,y]=k.split(",").map(Number);for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(!get(x+i,y+j))C.add(key(x+i,y+j))});
- let best=-1,pick=[];C.forEach(k=>{const [x,y]=k.split(",").map(Number),s=ev(x,y,2)*1.02+ev(x,y,1);if(s>best){best=s;pick=[[x,y]]}else if(s===best)pick.push([x,y])});
- busy=false;const m=pick.length?pick[Math.floor(Math.random()*pick.length)]:[0,0];place(m[0],m[1]);
+const cands=()=>{const C=new Set();B.forEach((p,k)=>{const [x,y]=k.split(",").map(Number);for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(!get(x+i,y+j))C.add(key(x+i,y+j))});return [...C].map(k=>k.split(",").map(Number))};
+/* Độ khó: 1 Dễ (đánh sai sót, hay bỏ qua chặn) · 2 Vừa (heuristic) · 3 Khó (tính trước 1 nước đáp trả, ưu tiên thắng/chặn) */
+function chooseAI(){const C=cands();if(!C.length)return [0,0];
+ const rnd=a=>a[Math.floor(Math.random()*a.length)];
+ if(lvl===1){if(Math.random()<.3)return rnd(C);
+  let best=-1,pick=[];C.forEach(([x,y])=>{const sc2=(ev(x,y,2)+ev(x,y,1)*.4)*(.5+Math.random());if(sc2>best){best=sc2;pick=[[x,y]]}else if(sc2===best)pick.push([x,y])});return rnd(pick)}
+ if(lvl===2){let best=-1,pick=[];C.forEach(([x,y])=>{const sc2=ev(x,y,2)*1.02+ev(x,y,1);if(sc2>best){best=sc2;pick=[[x,y]]}else if(sc2===best)pick.push([x,y])});return rnd(pick)}
+ const wins=(x,y,p)=>{B.set(key(x,y),p);const w=!!check(x,y,p);B.delete(key(x,y));return w};
+ for(const [x,y] of C)if(wins(x,y,2))return [x,y];
+ for(const [x,y] of C)if(wins(x,y,1))return [x,y];
+ const top=C.map(([x,y])=>({x,y,s:ev(x,y,2)*1.1+ev(x,y,1)})).sort((a,b)=>b.s-a.s).slice(0,12);
+ let best=-Infinity,pick=[];
+ top.forEach(c=>{B.set(key(c.x,c.y),2);let opp=0;for(const [x,y] of cands()){const v=ev(x,y,1);if(v>opp)opp=v}B.delete(key(c.x,c.y));
+  const v=c.s-opp*.9;if(v>best){best=v;pick=[[c.x,c.y]]}else if(v===best)pick.push([c.x,c.y])});
+ return rnd(pick)}
+function aiMove(){if(win){busy=false;return}
+ const m=chooseAI();busy=false;place(m[0],m[1]);
  if(!win){const mx=sx(m[0]),my=sy(m[1]);if(mx<40||my<40||mx>W-40||my>H-40){cam.x=m[0];cam.y=m[1];draw()}}}
 /* ---- thao tác chạm / chuột ---- */
 const P=new Map();let drag=null,pinch=null,moved=false;
@@ -3279,6 +3295,7 @@ const open=()=>{ov.hidden=false;document.body.style.overflow="hidden";size();sta
 $("#xoFab").onclick=open;$("#xoX").onclick=close;$("#xoUn").onclick=undo;$("#xoNw").onclick=()=>{if(!mv.length||win||confirm("Bắt đầu ván mới? Ván hiện tại sẽ bị hủy."))reset()};
 $("#xoCt").onclick=()=>{cam.x=0;cam.y=0;if(mv.length){let sxs=0,sys=0;mv.forEach(m=>{sxs+=m[0];sys+=m[1]});cam.x=sxs/mv.length;cam.y=sys/mv.length}draw()};
 $("#xoZp").onclick=()=>zoomAt(W/2,H/2,cs*1.25);$("#xoZm").onclick=()=>zoomAt(W/2,H/2,cs/1.25);
+document.querySelectorAll("#xoLv .xb").forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;if(n===lvl)return;if(mv.length&&!win&&!confirm("Đổi độ khó sẽ bắt đầu ván mới. Tiếp tục?"))return;lvl=n;sc=[0,0,0];reset()});
 $("#xoAi").onclick=()=>{if(mv.length&&!win&&!confirm("Đổi chế độ sẽ bắt đầu ván mới. Tiếp tục?"))return;ai=!ai;sc=[0,0,0];reset()};
 document.addEventListener("keydown",e=>{if(!ov.hidden&&e.key==="Escape"){e.stopPropagation();close()}},true);
 new ResizeObserver(()=>{if(!ov.hidden)size()}).observe(wrap);
