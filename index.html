@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8">
+<html lang="vi"><head><meta charset="utf-8"><script>try{var _f=localStorage.getItem("geri_fx");if(_f==="0"||(_f===null&&matchMedia("(prefers-reduced-motion:reduce)").matches))document.documentElement.classList.add("nofx")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NUÔI CẤY TIMELAPSE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1327,6 +1327,15 @@ button.tli{width:26px;height:26px;min-height:0!important;padding:0!important;bor
 <div class="tblw" id="ptBody"></div>
 <div class="row" style="justify-content:flex-end"><button class="ghost" data-close>Đóng</button></div>
 </div></div>
+<div class="ov" id="ovPtF"><div class="modal" style="width:min(560px,100%)">
+<h3>Sửa thông tin ca đã hoàn thành <small style="font-weight:400;color:var(--mu);font-size:12px">(admin)</small></h3>
+<div id="pfInfo" style="font-size:13px;color:var(--mu);margin-bottom:6px"></div>
+<div class="row"><label class="fl" style="flex:1;min-width:120px"><span>MHS</span><input id="pfHs"></label><label class="fl" style="width:110px"><span>STT chọc</span><input id="pfStt"></label></div>
+<div class="row"><label class="fl" style="flex:1;min-width:150px"><span>Tên</span><input id="pfTen"></label><label class="fl" style="width:130px"><span>Ngày sinh</span><input id="pfNs" placeholder="dd/mm/yyyy" maxlength="10"></label></div>
+<div class="row"><label class="fl" style="flex:1"><span>Ngày CH</span><input type="date" id="pfCh"></label></div>
+<div id="pfErr" style="color:var(--r);font-size:13px;min-height:18px"></div>
+<div class="row" style="justify-content:flex-end"><button class="ghost" data-close>Hủy</button><button id="pfSave">Lưu</button></div>
+</div></div>
 <div class="ov" id="ovPtE"><div class="modal" style="width:min(560px,100%)">
 <h3>Sửa thông tin bệnh nhân</h3>
 <div class="row"><label class="fl" style="flex:1;min-width:120px"><span>MHS</span><input id="peHs"></label><label class="fl" style="width:110px"><span>STT chọc</span><input id="peStt"></label></div>
@@ -1418,11 +1427,14 @@ button.tli{width:26px;height:26px;min-height:0!important;padding:0!important;bor
 #ovGeri .gr-collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}#ovGeri .gr-collapse.open{grid-template-rows:1fr}#ovGeri .gr-collapse>div{overflow:hidden}
 #ovGeri textarea{min-height:90px;margin-top:10px;white-space:pre}
 .gr-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:130;transform:translate(-50%,30px);opacity:0;max-width:92vw;text-align:center;background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:12px;transition:.3s;pointer-events:none}.gr-toast.show{opacity:1;transform:translate(-50%,0)}
-/* ===== Toàn màn hình: Nhập GERI + Nhận bệnh ===== */
-#ovGeri,#ovSrc{padding:0!important;align-items:stretch!important}
-#ovGeri .modal,#ovSrc .modal{width:100vw!important;max-width:none!important;height:100vh;height:100dvh;max-height:none!important;border-radius:0!important;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
-#ovGeri .gr-sc{max-height:max(200px,calc(100dvh - 400px))}
-#ovSrc #srcGrid{flex:1 1 auto;min-height:120px;max-height:none!important}
+/* ===== Nhập GERI + Nhận bệnh: popup vừa đủ nội dung, không toàn màn hình ===== */
+#ovGeri .modal,#ovSrc .modal{width:min(1180px,96vw)!important;max-width:none!important;height:auto;max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important;border-radius:16px!important;display:flex;flex-direction:column;padding:16px 18px}
+#ovGeri .modal{overflow:auto}
+#ovSrc .modal{overflow:hidden}
+#ovSrc .modal>*{flex:none}
+#ovGeri .gr-sc{max-height:max(160px,calc(100dvh - 430px))}
+#ovSrc #srcGrid{flex:1 1 auto;min-height:100px;max-height:none!important;overflow:auto}
+@media(max-width:700px){#ovGeri .modal,#ovSrc .modal{width:100%!important;max-height:calc(100dvh - 16px)!important;border-radius:16px 16px 12px 12px!important;padding:12px}}
 #ovSrc #srcZoom{display:none}
 </style>
 <div class="ov" id="ovGeri"><div class="modal" style="width:min(1100px,100%)">
@@ -1431,7 +1443,7 @@ button.tli{width:26px;height:26px;min-height:0!important;padding:0!important;bor
 <section id="grP1" class="grp"><div><span class="gr-tag">① NHẬP</span><span class="gr-mu">Tải Excel → chọn tủ → tạo script nhập</span></div>
 <div class="gr-drop" id="grDrop"><div class="gr-dzi">📄</div><div class="gr-dzt"><b>Kéo thả file Excel vào đây</b><span class="gr-mu" id="grDzsub">.xlsx · .xls · .csv</span><div class="gr-finfo" id="grFinfo"></div></div><button type="button" class="gr-x" id="grClr" aria-label="Xóa file Excel" title="Xóa file Excel">✕</button><button type="button" id="grPick">Tải file Excel</button><input type="file" id="grFile" accept=".xlsx,.xls,.csv" hidden></div>
 <div class="gr-rv" id="grS2"><div class="gr-row"><button type="button" class="ghost" id="grAll">Chọn tất cả</button><button type="button" class="ghost" id="grNone">Bỏ chọn</button></div>
-<div class="gr-sc"><table><thead><tr><th></th><th>#</th><th>First name</th><th>ID 1</th><th>ID 2</th><th>DOB</th><th>Egg</th><th></th></tr></thead><tbody id="grTb"></tbody></table></div></div>
+<div class="gr-sc"><table><thead><tr><th></th><th>#</th><th>First name</th><th>ID 1</th><th>ID 2</th><th>DOB</th><th>Xin trứng (người hiến)</th><th>Egg</th><th></th></tr></thead><tbody id="grTb"></tbody></table></div></div>
 <div class="gr-rv gr-dock" id="grS3"><span class="gr-sl">Tủ</span><span id="grSv" class="gr-row"></span><span class="gr-sp"></span><button type="button" class="gr-chip on" id="grAsk">Hỏi xác nhận</button><button type="button" class="gr-chip" id="grDry">Chạy thử</button><button type="button" id="grGen">Tạo script</button></div>
 <div id="grOut"></div></section>
 <section id="grP2" class="grp rs" hidden><div><span class="gr-tag">② KHÔI PHỤC</span><span class="gr-mu">Nạp nhật kí → tạo script xóa</span></div>
@@ -1896,7 +1908,7 @@ const pa=i?"":`<td rowspan="${n}" class="pti">${esc(g.hs)}</td><td rowspan="${n}
 const pb=i?"":`<td rowspan="${n}" class="pti">${dsd(g.ch)}</td><td rowspan="${n}" class="pti">${esc(g.stt)}</td>`;
 const bc=l.pl.map(p=>`<td title="${esc(ptBuT(p))}">${ptBuL(p)}</td>`);let cells;
 if(ptExp){cells=[0,1,2].map(j=>bc[j]||"<td></td>");cells.push(l.pl.length>4?`<td>${l.pl.slice(3).map(ptBuL).join(", ")}</td>`:bc[3]||"<td></td>");cells=cells.join("")}else cells=bc[0]||"<td></td>";
-return `<tr class="${cls}">${pa}<td>${l.t}</td><td>${l.pp}</td>${pb}${cells}${done?`<td>${p0.imp?"Updated":ptWi(p0)+dspan(p0.end)}</td>${ptHumCell(l,HUM)}${ptAdm()?`<td><button class="ghost dng" data-fd="${l.pl.map(p=>p.id).join(",")}" title="Xóa ca này" style="padding:3px 9px;font-size:12px">Xóa</button></td>`:""}`:`<td>${ptActs(l)}</td>`}</tr>`}).join("")}).join("");
+return `<tr class="${cls}">${pa}<td>${l.t}</td><td>${l.pp}</td>${pb}${cells}${done?`<td>${p0.imp?"Updated":ptWi(p0)+dspan(p0.end)}</td>${ptHumCell(l,HUM)}${ptAdm()?`<td class="pfa"><button class="ghost" data-fe="${g.pl.map(p=>p.id).join(",")}" title="Sửa thông tin bệnh nhân (admin)" style="padding:3px 9px;font-size:12px">Sửa</button><button class="ghost dng" data-fd="${l.pl.map(p=>p.id).join(",")}" title="Xóa ca này" style="padding:3px 9px;font-size:12px">Xóa</button></td>`:""}`:`<td>${ptActs(l)}</td>`}</tr>`}).join("")}).join("");
 return `<table><tr>${H}</tr>${B}</table>`};
 function drawPt(){const gs=ptGroups(),q=$("#ptQ").value.trim(),act=gs.filter(g=>!g.fin),fin=gs.filter(g=>g.fin),gm={};
 if(!S.pts.length&&!S.bt.pts.length){$("#ptBody").innerHTML='<div class="empty-msg">Chưa có dữ liệu bệnh nhân.</div>';return}
@@ -2159,6 +2171,24 @@ const xn=S.rooms[nk];if(xn.st!=="using"){xn.st="using";xn.pl=[]}xn.pl=xn.pl||[];
 addLog(ok,"Chuyển bệnh nhân đi: "+ptTxt(np),p,"→ buồng "+lab(nk),np);addLog(nk,"Chuyển bệnh nhân đến: "+ptTxt(np),p,"từ buồng "+lab(ok),np)}
 else addLog(ok,"Sửa thông tin bệnh nhân: "+ptTxt(np),p,"",np);
 save();render();drawPt();close($("#ovPtE"))};
+/* ===== Admin sửa thông tin ca ĐÃ HOÀN THÀNH (áp dụng cho mọi đĩa của bệnh nhân đó) ===== */
+let pfIds=[];
+$("#ptBody").addEventListener("click",e=>{const b=e.target.closest("button[data-fe]");if(!b||!ptAdm())return;
+const ids=b.dataset.fe.split(","),pl=ptPlates().filter(x=>x.end&&ids.includes(String(x.id)));if(!pl.length)return;const x=pl[0];pfIds=pl.map(z=>String(z.id));
+$("#pfHs").value=x.hs||"";$("#pfStt").value=x.stt||"";$("#pfTen").value=x.ten||"";$("#pfNs").value=x.ns||"";$("#pfCh").value=x.ch||"";$("#pfErr").textContent="";
+$("#pfInfo").textContent=pl.length+" đĩa · buồng "+pl.map(ptBuL).join(", ")+" · thay đổi áp dụng cho tất cả các đĩa này";open("#ovPtF")});
+$("#pfSave").onclick=async()=>{if(!ptAdm())return;const err=$("#pfErr"),fail=t=>{err.textContent=t;err.classList.remove("shake");void err.offsetWidth;err.classList.add("shake")};
+const ids=new Set(pfIds),recs=[...S.pts.filter(r=>r.end&&ids.has(String(r.id))),...S.bt.pts.filter(r=>r.end&&ids.has(String(r.id)))];if(!recs.length)return fail("⚠ Không tìm thấy ca này (có thể đã bị xóa).");
+const r0=recs[0],np={hs:$("#pfHs").value.trim(),stt:$("#pfStt").value.trim(),ten:$("#pfTen").value.trim(),ns:$("#pfNs").value.trim(),ch:$("#pfCh").value};
+if(np.ns&&nsNorm(np.ns)===null)return fail("⚠ Ngày sinh nhập dạng dd/mm/yyyy.");if(np.ns)np.ns=nsNorm(np.ns);
+if(r0.mode!=="CK"&&!(np.hs||np.stt||np.ten||np.ns))return fail("⚠ Cần nhập ít nhất MHS, STT, Tên hoặc Ngày sinh.");
+if(np.ch&&np.ch>todayStr())return fail("⚠ Ngày CH không được lớn hơn hôm nay.");
+const chg=[["hs","MHS"],["stt","STT chọc"],["ten","Tên"],["ns","Ngày sinh"],["ch","Ngày CH"]].filter(([f])=>String(r0[f]||"")!==String(np[f]||"")).map(([f,n])=>{const v=x=>f==="ch"?(x?dmy(x):"—"):(x||"—");return `<li><b>${n}:</b> ${esc(v(r0[f]))} → ${esc(v(np[f]))}</li>`});
+if(!chg.length)return fail("⚠ Chưa có thay đổi nào để lưu.");
+const p=needWho(err);if(!p)return;
+if(!await askConfirm({title:"Xác nhận sửa ca đã hoàn thành?",tone:"info",ok:"Lưu thay đổi",cancel:"Quay lại",html:`<div><b>${esc(ptTxt(r0)||"—")}</b> · ${recs.length} đĩa</div><ul class="dul">${chg.join("")}</ul>`}))return;
+recs.forEach(r=>{Object.assign(r,np);if(r.room!=null&&r.side)btLog(r.room,"Sửa thông tin ca hoàn thành: "+btTxt(np),btNm(r.room)+" "+r.side,np);else if(r.c&&r.r&&!r.imp)addLog(r.c+"-"+r.r,"Sửa thông tin ca hoàn thành: "+ptTxt(np),p,"",{...np,mode:r.mode})});
+save();render();drawPt();close($("#ovPtF"))};
 const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().trim();
 function parseDate(v){v=String(v||"").trim();if(!v)return"";
 if(/^\d{5}$/.test(v))return new Date(Date.UTC(1899,11,30)+ +v*864e5).toISOString().slice(0,10);
@@ -2942,7 +2972,7 @@ function wire(ov){
   new ResizeObserver(()=>{
     if(anim)return;
     const h=md.offsetHeight;
-    if(!ov.classList.contains("show")||RM.matches||Math.abs(h-last)<2){last=h;return}
+    if(!ov.classList.contains("show")||RM.matches||document.documentElement.classList.contains("nofx")||Math.abs(h-last)<2){last=h;return}
     const from=last;last=h;md.style.overflow="hidden";
     anim=md.animate([{height:from+"px"},{height:h+"px"}],{duration:300,easing:"cubic-bezier(.4,0,.2,1)"});
     const done=()=>{anim=null;md.style.overflow="";last=md.offsetHeight};
@@ -3316,7 +3346,7 @@ if(authBad(r))throw E("Chưa đăng nhập hoặc hết phiên",{auth:1});if(!r.
 let j;try{j=await r.json();}catch(e){throw E("Không phải JSON (có thể là trang đăng nhập)",{auth:1});}
 const a=Array.isArray(j)?j:j.content;if(!Array.isArray(a))throw E("Định dạng danh sách lạ");
 const m=new Map();a.forEach(x=>{if(x&&x.identifier_1!=null)m.set(String(x.identifier_1).trim().toUpperCase(),x)});return m;};
-const body=p=>({patient_date_of_birth_bundle:{moment:new Date(Date.UTC(p.y,p.m-1,p.d)-CFG.tz*36e5).toISOString(),parts:[p.y,p.m,p.d,0,0,0,0]},instrument_assigned_id:CFG.inst,eggage:yr-p.y,patient_given_names:p.n,patient_name:"",identifier_1:p.id1,identifier_2:p.id2,egg_age:yr-p.y,darkfield_imaging:false,eeva_type_enabled:null,dana_enabled:false,patient_date_of_birth:"["+p.y+", "+p.m+", "+p.d+"]",_timestamp:null});
+const body=p=>({patient_date_of_birth_bundle:{moment:new Date(Date.UTC(p.y,p.m-1,p.d)-CFG.tz*36e5).toISOString(),parts:[p.y,p.m,p.d,0,0,0,0]},instrument_assigned_id:CFG.inst,eggage:yr-(p.ey||p.y),patient_given_names:p.n,patient_name:"",identifier_1:p.id1,identifier_2:p.id2,egg_age:yr-(p.ey||p.y),darkfield_imaging:false,eeva_type_enabled:null,dana_enabled:false,patient_date_of_birth:"["+p.y+", "+p.m+", "+p.d+"]",_timestamp:null});
 const save=async p=>{const r=await tf(S,{method:"POST",headers:{Accept:"application/json, text/plain, */*","Content-Type":"application/json;charset=utf-8"},body:JSON.stringify(body(p))});
 if(authBad(r))throw E("HTTP "+r.status+" hết phiên hoặc bị từ chối",{auth:1});
 if(r.status>=400&&r.status<500)throw E("HTTP "+r.status+": "+(await r.text()).slice(0,150),{rej:1});
@@ -3329,7 +3359,7 @@ let m;try{m=await getList();}catch(e2){throw E("Lỗi mạng và không kiểm t
 const x=m.get(p.id1.toUpperCase());if(x)return{id:x.patient_id||x.id,note:"xác nhận sau lỗi mạng"};}}throw E("Thất bại sau 3 lần thử");};
 let ex;try{ex=await getList();}catch(e){console.error("Không đọc được danh sách bệnh nhân: "+e.message);return;}
 const rows=DATA.map(p=>({...p,st:ex.has(p.id1.toUpperCase())?"BỎ QUA - ĐÃ TỒN TẠI":"SẼ UPLOAD",note:"",pid:""}));
-const show=()=>console.table(rows.map(r=>({"First name":r.n,"ID 1":r.id1,"ID 2":r.id2,DOB:r.d+"/"+r.m+"/"+r.y,Egg:yr-r.y,"Trạng thái":r.st,"Ghi chú":r.note,"Patient ID":r.pid})));
+const show=()=>console.table(rows.map(r=>({"First name":r.n,"ID 1":r.id1,"ID 2":r.id2,DOB:r.d+"/"+r.m+"/"+r.y,Egg:yr-(r.ey||r.y),"Trạng thái":r.st,"Ghi chú":r.note,"Patient ID":r.pid})));
 log(CFG.name+" ("+CFG.ip+") đang có "+ex.size+" bệnh nhân");show();
 const todo=rows.filter(r=>r.st==="SẼ UPLOAD");
 if(CFG.dry){log("CHẠY THỬ: không ghi gì lên tủ.");return;}
@@ -3343,7 +3373,7 @@ await sleep(300);}
 try{const a=await getList();rows.forEach(r=>{if(r.st==="ĐÃ UPLOAD"&&!a.has(r.id1.toUpperCase()))r.note+=" CẢNH BÁO: chưa thấy trong danh sách"});}catch(e){}
 show();window.__gericResult=rows;
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-const csv="\ufeff"+["Tủ,IP,First name,ID 1,ID 2,DOB,Egg Age,Trạng thái,Ghi chú,Patient ID"].concat(rows.map(r=>[CFG.name,CFG.ip,r.n,r.id1,r.id2,r.d+"/"+r.m+"/"+r.y,yr-r.y,r.st,r.note,r.pid].map(q).join(","))).join("\n");
+const csv="\ufeff"+["Tủ,IP,First name,ID 1,ID 2,DOB,Egg Age,Trạng thái,Ghi chú,Patient ID"].concat(rows.map(r=>[CFG.name,CFG.ip,r.n,r.id1,r.id2,r.d+"/"+r.m+"/"+r.y,yr-(r.ey||r.y),r.st,r.note,r.pid].map(q).join(","))).join("\n");
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=CFG.file+".csv";document.body.appendChild(a);a.click();a.remove();
 log("Xong. Đã tải file kết quả CSV.");
 })();</script>
@@ -3414,7 +3444,12 @@ if(!n)e.push("thiếu First name");else if(/[\x00-\x1f]/.test(n))e.push("tên c�
 if(!id1)e.push("thiếu ID 1");else{if(/\s/.test(id1)||id1.length>50)e.push("ID 1 có khoảng trắng/quá dài");else if(!/^DT\d{10}$/i.test(id1))w.push("ID 1 không dạng DT+10 số");}
 if(!dd)e.push("ID 2 (ngày CH) sai/thiếu");
 if(!db)e.push("DOB sai/thiếu");else if(Date.UTC(db.y,db.m-1,db.d)>Date.now())e.push("DOB ở tương lai");else if(db.y<1940)e.push("DOB trước 1940");else if(YR-db.y<18||YR-db.y>55)w.push("Egg Age ngoài 18-55");
-return{row:i+(hm?2:1),n,id1,id2:dd?fd(dd):"",dob:db,e,w,on:false};});
+let don=null;{const gx=(re,pos)=>{if(hm){const k=H.findIndex(h=>re.test(h));if(k>=0)return nz(r[k])===""?null:r[k];}return r[pos]==null||nz(r[pos])===""?null:r[pos]};
+const dn=gx(/hiến trứng|tên người hiến|người hiến trứng/,11),dv=gx(/ns.*hiến|ngày sinh.*hiến|dob.*hiến|hiến.*(ns|ngày sinh)/,12);
+if(dn!=null||dv!=null){const dd2=dv==null?null:pd(dv);don={n:dn==null?"":nz(dn),dob:dd2};
+if(dv==null)e.push("có người hiến nhưng thiếu NS người hiến (cột M)");else if(!dd2)e.push("NS người hiến sai");else if(Date.UTC(dd2.y,dd2.m-1,dd2.d)>Date.now())e.push("NS người hiến ở tương lai");else if(dd2.y<1940)e.push("NS người hiến trước 1940");else if(YR-dd2.y<18||YR-dd2.y>55)w.push("Tuổi người hiến ngoài 18-55");
+if(dn==null)w.push("thiếu tên người hiến (cột L)");const k=w.indexOf("Egg Age ngoài 18-55");if(k>=0)w.splice(k,1);}}
+return{row:i+(hm?2:1),n,id1,id2:dd?fd(dd):"",dob:db,don,e,w,on:false};});
 out=out.filter(Boolean);const seen={};out.forEach(p=>{if(p.id1)(seen[p.id1.toUpperCase()]=seen[p.id1.toUpperCase()]||[]).push(p)});
 Object.values(seen).forEach(l=>{if(l.length>1)l.forEach(p=>p.e.push("ID 1 trùng trong file (dòng "+l.map(x=>x.row).join(", ")+")"))});
 out.forEach(p=>p.on=!p.e.length);return out;}
@@ -3435,7 +3470,8 @@ function upd(){const n=rows.filter(p=>p.on).length,m=rl.filter(p=>p.on).length;s
 function finfo(){$("grDzsub").hidden=true;const ds=[...new Set(rows.map(p=>p.id2).filter(Boolean))],n=rows.length,ok=rows.filter(p=>!p.e.length).length;
 const date=FI.date||(ds.length?ds.slice(0,3).join(", ")+(ds.length>3?" …":""):"—");let note=ok<n?"("+ok+" hợp lệ)":"";if(FI.total!=null&&FI.total!==n)note+=" · file ghi "+FI.total;
 $("grFinfo").innerHTML=`<div class="gr-fi"><span>📅 Ngày chọc hút</span><b>${esc(date)}</b></div><div class="gr-fi"><span>👥 Số lượng</span><b>${n} bệnh nhân<em>${esc(note)}</em></b></div><div class="gr-fi"><span>📄 File</span><b class="fn">${esc(FN||"—")}</b></div>`;}
-function render(){$("grTb").innerHTML=rows.map((p,i)=>`<tr class="${p.e.length?"gr-bad":p.on?"gr-sel":""}"><td><input type="checkbox" data-i="${i}" ${p.on?"checked":""} ${p.e.length?"disabled":""}></td><td>${p.row}</td><td>${esc(p.n)}</td><td>${esc(p.id1)}</td><td>${p.id2}</td><td>${p.dob?fd(p.dob):""}</td><td>${p.dob?YR-p.dob.y:""}</td><td>${p.e.length?`<span class="gr-er">${esc(p.e.join("; "))}</span>`:p.w.length?`<span class="gr-wa">${esc(p.w.join("; "))}</span>`:`<span class="gr-ok">✓</span>`}</td></tr>`).join("");upd();}
+const egg=p=>p.don&&p.don.dob?YR-p.don.dob.y:p.dob?YR-p.dob.y:"";
+function render(){$("grTb").innerHTML=rows.map((p,i)=>`<tr class="${p.e.length?"gr-bad":p.on?"gr-sel":""}"><td><input type="checkbox" data-i="${i}" ${p.on?"checked":""} ${p.e.length?"disabled":""}></td><td>${p.row}</td><td>${esc(p.n)}</td><td>${esc(p.id1)}</td><td>${p.id2}</td><td>${p.dob?fd(p.dob):""}</td><td class="gr-don">${p.don?`<b>${esc(p.don.n||"—")}</b>${p.don.dob?`<small>${fd(p.don.dob)}</small>`:""}`:""}</td><td>${egg(p)}</td><td>${p.e.length?`<span class="gr-er">${esc(p.e.join("; "))}</span>`:p.w.length?`<span class="gr-wa">${esc(p.w.join("; "))}</span>`:`<span class="gr-ok">✓</span>`}</td></tr>`).join("");upd();}
 $("grTb").onchange=e=>{const i=e.target.dataset.i;if(i!=null){rows[i].on=e.target.checked;e.target.closest("tr").classList.toggle("gr-sel",e.target.checked);upd();}};
 const rowTick=e=>{const tr=e.target.closest("tr"),cb=tr&&tr.querySelector("input[type=checkbox]");if(!cb||cb.disabled||e.target===cb)return;cb.checked=!cb.checked;cb.dispatchEvent(new Event("change",{bubbles:true}));};
 $("grTb").onclick=rowTick;$("grLt").onclick=rowTick;
@@ -3453,7 +3489,7 @@ const b=e.target.closest("button");if(!b)return;if(b.dataset.v!=null)$(box.id+"v
 box.scrollIntoView({behavior:"smooth",block:"nearest"});}
 $("grGen").onclick=()=>{const sel=rows.filter(p=>p.on&&!p.e.length),svs=[...document.querySelectorAll("#grSv .gr-tile.on")].map(x=>SERVERS[+x.dataset.s]);
 if(!sel.length)return toast("Chưa tick bệnh nhân");if(!svs.length)return toast("Chưa chọn tủ");
-const data=JSON.stringify(sel.map(p=>({n:p.n,id1:p.id1,id2:p.id2,y:p.dob.y,m:p.dob.m,d:p.dob.d}))),tpl=$("grTpl1").textContent,ask=on("grAsk"),dry=on("grDry");
+const data=JSON.stringify(sel.map(p=>({n:p.n,id1:p.id1,id2:p.id2,y:p.dob.y,m:p.dob.m,d:p.dob.d,ey:(p.don&&p.don.dob?p.don.dob.y:p.dob.y)}))),tpl=$("grTpl1").textContent,ask=on("grAsk"),dry=on("grDry");
 cards($("grOut"),svs.map(([ip,name,fc])=>({ip,name,n:sel.length,code:tpl.replace("__CFG__",()=>JSON.stringify({ip,name,file:"nhaplieugeri"+fc,dry,ask,tz:7,inst:1})).replace("__DATA__",()=>data)})));};
 /* Khôi phục */
 $("grLpick").onclick=()=>$("grLf").click();$("grDrop2").onclick=e=>{if(!e.target.closest("button"))$("grLf").click()};
@@ -3498,6 +3534,29 @@ $("bGeri").onclick=()=>{if(!(window.__isAuth&&window.__isAuth()))return;root.cla
 #ovGeri .gr-x.show{display:inline-grid;place-items:center}
 #ovGeri .gr-x:hover{background:var(--rs);color:#fff}
 </style>
+<style id="fxCss">
+#ovGeri td.gr-don{white-space:normal;line-height:1.25}#ovGeri td.gr-don small{display:block;color:var(--mu);font-size:12px}
+/* Nút bật/tắt hiệu ứng */
+#fxBtn{font-size:18px;line-height:1;position:relative}
+#fxBtn[aria-pressed="false"]{opacity:.7}
+#fxBtn[aria-pressed="false"]::after{content:"";position:absolute;left:22%;right:22%;top:50%;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:2px}
+/* Tắt hiệu ứng: bỏ toàn bộ animation, transition, mờ kính, bóng chữ, hạt sáng, nền động → thao tác nhanh, mượt */
+html.nofx *,html.nofx *::before,html.nofx *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
+html.nofx body::before,html.nofx body::after{display:none!important}
+html.nofx .fxd,html.nofx .fxh,html.nofx .fxr,html.nofx .acm.out{display:none!important}
+html.nofx button:hover,html.nofx button:active{transform:none!important}
+html.nofx .ov{background:rgba(10,20,35,.6)}
+html.nofx .ov .modal{opacity:1;transform:none;clip-path:none}
+</style>
+<script>
+(()=>{const R=document.documentElement,K="geri_fx",b=document.createElement("button");b.type="button";b.id="fxBtn";b.className="ghost ib";b.textContent="✨";
+const on=()=>!R.classList.contains("nofx");
+const sync=()=>{const o=on();b.setAttribute("aria-pressed",String(o));b.title=o?"Hiệu ứng: BẬT (bấm để tắt toàn bộ hiệu ứng)":"Hiệu ứng: TẮT (bấm để bật lại)";b.setAttribute("aria-label",b.title)};
+b.onclick=()=>{const o=on();R.classList.toggle("nofx",o);try{localStorage.setItem(K,o?"0":"1")}catch(e){}sync()};
+const tr=document.querySelector("header .trow1"),ref=document.getElementById("xoFab")||document.getElementById("bAuth");
+if(tr){if(ref&&ref.parentNode===tr)tr.insertBefore(b,ref);else tr.appendChild(b)}else document.body.appendChild(b);
+sync()})();
+</script>
 </body></html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap">
 <style id="stripeTheme">
@@ -3651,6 +3710,7 @@ header .hrow .dtab{order:4;max-width:100%}
 #ovSrc .modal.zoom .sg th{font-size:13px;padding:7px 6px}
 #ovSrc .modal.zoom .sres{min-width:240px;font-size:13px}
 #ovSrc .modal.zoom>.row:last-child{position:static;margin:8px 0 0;padding:0;border:0;background:none}
+#ptBody td.pfa{white-space:nowrap}#ptBody td.pfa button{margin-right:4px}
 /* cột Trạng thái bình ẩm (danh sách bệnh nhân – Hoàn thành) */
 #ptBody td.hbt{white-space:normal;min-width:110px}
 .hb{display:inline-block;margin:1px 4px 1px 0;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.35;white-space:nowrap;background:color-mix(in srgb,var(--mu) 18%,var(--card));color:var(--tx)}
