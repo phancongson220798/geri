@@ -1427,14 +1427,11 @@ button.tli{width:26px;height:26px;min-height:0!important;padding:0!important;bor
 #ovGeri .gr-collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}#ovGeri .gr-collapse.open{grid-template-rows:1fr}#ovGeri .gr-collapse>div{overflow:hidden}
 #ovGeri textarea{min-height:90px;margin-top:10px;white-space:pre}
 .gr-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:130;transform:translate(-50%,30px);opacity:0;max-width:92vw;text-align:center;background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:12px;transition:.3s;pointer-events:none}.gr-toast.show{opacity:1;transform:translate(-50%,0)}
-/* ===== Nhập GERI + Nhận bệnh: popup vừa đủ nội dung, không toàn màn hình ===== */
-#ovGeri .modal,#ovSrc .modal{width:min(1180px,96vw)!important;max-width:none!important;height:auto;max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important;border-radius:16px!important;display:flex;flex-direction:column;padding:16px 18px}
-#ovGeri .modal{overflow:auto}
-#ovSrc .modal{overflow:hidden}
-#ovSrc .modal>*{flex:none}
-#ovGeri .gr-sc{max-height:max(160px,calc(100dvh - 430px))}
-#ovSrc #srcGrid{flex:1 1 auto;min-height:100px;max-height:none!important;overflow:auto}
-@media(max-width:700px){#ovGeri .modal,#ovSrc .modal{width:100%!important;max-height:calc(100dvh - 16px)!important;border-radius:16px 16px 12px 12px!important;padding:12px}}
+/* ===== Toàn màn hình: Nhập GERI + Nhận bệnh ===== */
+#ovGeri,#ovSrc{padding:0!important;align-items:stretch!important}
+#ovGeri .modal,#ovSrc .modal{width:100vw!important;max-width:none!important;height:100vh;height:100dvh;max-height:none!important;border-radius:0!important;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+#ovGeri .gr-sc{max-height:max(200px,calc(100dvh - 400px))}
+#ovSrc #srcGrid{flex:1 1 auto;min-height:120px;max-height:none!important}
 #ovSrc #srcZoom{display:none}
 </style>
 <div class="ov" id="ovGeri"><div class="modal" style="width:min(1100px,100%)">
