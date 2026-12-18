@@ -1727,7 +1727,7 @@ const XSH=[
 {id:"op",n:"Lịch sử thao tác",pre:"LSTT",cols:["Ngày","Vị trí","Hành động","Người thực hiện 1","Người thực hiện 2","Ghi chú"],w:[20,14,22,22,22,40]}];
 const xlPts=()=>xlPtsG().concat(btPtsRows());const xlPtsG=()=>{const f=$("#xCab").value,td=todayStr();
 return S.pts.filter(r=>!f||r.c==f).map(r=>{const dd=r.ch&&!r.imp?Math.round((Date.parse(r.end?ymd(new Date(r.end)):td)-Date.parse(r.ch))/864e5):"";
-return[r.hs||"",r.ten||"",r.ns||"",r.ch?dmy(r.ch):"",r.stt||"",mFull(r.mode),"GERI "+r.c,r.c+"."+r.r,dd,r.p||"",r.p2||"",r.end?"Hoàn thành":"Đang nuôi"]})};
+return[r.hs||"",r.ten||"",r.ns||"",r.ch?dmy(r.ch):"",r.stt||"",mFull(r.mode),"GERI "+r.c,r.r?r.c+"."+r.r:"",dd,r.p||"",r.p2||"",r.end?"Hoàn thành":"Đang nuôi"]})};
 const xlData={
 pt:xlPts,
 wc:()=>xlRows().filter(x=>HANDLE(x.a)||x.a==="Đã thêm nước").map(x=>[fmtDT(x.t),actOf(x.a),"GERI "+x.c,x.r?x.c+"."+x.r:"",x.p||"",x.p2||""]),
@@ -1857,8 +1857,8 @@ let ptSort={k:"ch",d:-1},ptExp=false;const ptOpen=new Set();
 /* Gộp theo BN: 1 BN = 1 nhóm; trong nhóm, mỗi (Loại, PP) 1 dòng; các buồng cùng (Loại, PP) nằm chung 1 dòng (Buồng 1..4) */
 const ptNk=v=>norm(String(v==null?"":v));
 const ptBuN=p=>p.t==="BT37"?1000+p.room*10+(p.side==="T"?0:1):(p.c||0)*10+(p.rm||0);
-const ptBuL=p=>p.t==="BT37"?p.room+p.side:(p.c?p.c+"."+p.rm:"—");
-const ptBuT=p=>p.t==="BT37"?btNm(p.room)+" "+btSd(p.side):(p.c?"GERI "+p.c+" - buồng "+p.c+"."+p.rm:"Chưa rõ buồng");
+const ptBuL=p=>p.t==="BT37"?p.room+(p.side||""):(p.c?(p.rm?p.c+"."+p.rm:"Tủ "+p.c):"—");
+const ptBuT=p=>p.t==="BT37"?btNm(p.room)+(p.side?" "+btSd(p.side):""):(p.c?"GERI "+p.c+(p.rm?" - buồng "+p.c+"."+p.rm:" (chưa rõ buồng)"):"Chưa rõ buồng");
 const ptPpo={"TL":0,"P.I":1,"Check":2,"—":3};
 const ptPlates=()=>[...S.pts.map(r=>({id:r.id,t:"GERI",hs:r.hs||"",ten:r.ten||"",ns:r.ns||"",ch:r.ch||"",stt:r.stt||"",pp:mShort(r.mode),c:r.c,rm:r.r,end:r.end,imp:r.imp,p:r.p,p2:r.p2,start:r.start,hum:r.hum})),...S.bt.pts.map(r=>({id:r.id,t:"BT37",hs:r.hs||"",ten:r.ten||"",ns:r.ns||"",ch:r.ch||"",stt:r.stt||"",pp:"—",room:r.room,side:r.side,end:r.end,imp:r.imp,p:r.p,p2:r.p2,start:r.start,hum:r.hum}))];
 const ptGv=(g,k)=>k==="loai"?g.ln[0].t:k==="mode"?g.ln[0].pp:k==="bu"?ptBuN(g.pl[0]):k==="end"?(g.end||"9999"):String(g[k]||"");
@@ -1917,7 +1917,7 @@ $("#ptBody").innerHTML=A+F}
 $("#ptBody").addEventListener("click",e=>{const h=e.target.closest(".pgh");if(!h)return;const g=h.parentElement,o=!g.classList.contains("open");g.classList.toggle("open",o);h.setAttribute("aria-expanded",String(o));if(o)ptOpen.add(g.dataset.g);else ptOpen.delete(g.dataset.g)});
 $("#ptBody").addEventListener("click",e=>{if(e.target.closest(".bx"))return;const th=e.target.closest("th[data-s]");if(!th)return;const k=th.dataset.s;ptSort=ptSort.k===k?{k,d:-ptSort.d}:{k,d:1};drawPt()});
 /* ===== Nhập Excel: BN đã xong chu kỳ (coi như đã từng nhập). Cột "vị trí": TL1.1 - TL | TL1.1 - PI | BT1 - ET2 ; nhiều đĩa cách nhau dấu phẩy ===== */
-const PIH={hs:["mhs","ma ho so","ma hs"],ten:["ten","vo","ho ten","ho va ten","ten vo","ten benh nhan"],ns:["ngay sinh","ns","nam sinh","ns vo","ngay sinh vo"],ch:["ch","ngay ch","ngay choc hut","ngay choc"],stt:["stt","stt choc hut","stt ch","stt choc"],loc:["vi tri"],mode:["phuong phap","loai nuoi cay","pp"],room:["buong"],p:["nguoi thuc hien 1"],p2:["nguoi thuc hien 2"]};
+const PIH={hs:["mhs","ma ho so","ma hs"],ten:["ten","vo","ho ten","ho va ten","ten vo","ten benh nhan"],ns:["ngay sinh","ns","nam sinh","ns vo","ngay sinh vo"],ch:["ch","ngay ch","ngay choc hut","ngay choc"],stt:["stt","stt choc hut","stt ch","stt choc"],loc:["vi tri"],mode:["phuong phap","loai nuoi cay","pp"],room:["buong"],p:["nguoi thuc hien 1"],p2:["nguoi thuc hien 2"],tu:["tu","tu nuoi cay"],tt:["trang thai"]};
 const piField=c=>{const n=norm(c).replace(/\s+/g," ");for(const k in PIH)if(PIH[k].includes(n))return k;return null};
 const piDT=v=>{if(v==null||v==="")return null;
 if(typeof v==="number"){if(v<20000||v>80000)return null;const d=new Date(Date.UTC(1899,11,30)+Math.round(v*864e5));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),8,0)}
@@ -1946,15 +1946,18 @@ for(const n of wb.SheetNames){rows=piParse(XLSX.utils.sheet_to_json(wb.Sheets[n]
 catch(er){askAlert({title:"Không đọc được file",html:"<div>File Excel bị lỗi hoặc không đúng định dạng.</div>"});return}
 if(!rows){askAlert({title:"Không nhận ra cột",html:"<div>Dòng tiêu đề cần có các cột: <b>Ngày CH, STT chọc, Tên, Ngày sinh, vị trí, MHS</b>.</div>"});return}
 const kG=r=>["G",r.hs,r.ten,r.ch,r.stt,r.mode,r.c+"."+r.r].map(v=>norm(String(v==null?"":v))).join("|"),kB=r=>["B",r.hs,r.ten,r.ch,r.stt,r.room+r.side].map(v=>norm(String(v==null?"":v))).join("|");
-const have=new Set([...S.pts.map(kG),...S.bt.pts.map(kB)]),addG=[],addB=[],bad=[];let dup=0,pts=0;const who=S.who||S.who2||"—",base=Date.now();let n=0;
+const have=new Set([...S.pts.map(kG),...S.bt.pts.map(kB)]),addG=[],addB=[],bad=[];let dup=0,pts=0,act=0,old=0,dupHs=0;const PI_FROM="2026-11-10",exHs=new Set([...S.pts,...S.bt.pts].map(r=>norm(String(r.hs||""))).filter(Boolean)),sk=()=>(act?` · bỏ qua ${act} dòng “Đang nuôi”`:"")+(dupHs?` · bỏ qua ${dupHs} dòng có mã hồ sơ đã có trong phần mềm`:"")+(old?` · bỏ qua ${old} dòng có ngày CH trước 10/11/2026`:"");const who=S.who||S.who2||"—",base=Date.now();let n=0;
 rows.forEach(o=>{const hs=String(o.hs||"").trim(),ten=String(o.ten||"").trim(),stt=String(o.stt==null?"":o.stt).trim();
 if(!hs&&!ten)return;
+if(o.tt&&/^dang nuoi/.test(norm(o.tt))){act++;return}
+if(hs&&exHs.has(norm(hs))){dupHs++;return}
 const chD=piDT(o.ch);if(!chD){bad.push("Dòng "+o._i+": thiếu/sai ngày CH");return}
-const chS=ymd(chD);
+const chS=ymd(chD);if(chS<PI_FROM){old++;return}
 let ns=String(o.ns==null?"":o.ns).trim();if(typeof o.ns==="number"&&o.ns>20000){const d=piDT(o.ns);ns=d?dmy(ymd(d)):""}else{const x=nsNorm(ns);if(x!==null)ns=x}
 let pl=[];
 if(o.loc!=null){const L=piLoc(o.loc);if(L.bad.length)bad.push("Dòng "+o._i+": không hiểu vị trí «"+L.bad.join(", ")+"»");pl=L.out}
 else{const pm=norm(o.mode||""),m=String(o.room||"").match(/(\d+)\D+(\d+)/);if(m&&+m[1]>=1&&+m[1]<=CABS&&+m[2]>=1&&+m[2]<=ROOMS)pl=[{t:"G",c:+m[1],r:+m[2],mode:/^p\.?\s*i/.test(pm)?"PI":"TL"}]}
+if(!pl.length&&o.tu){const tg=String(o.tu),pm2=norm(o.mode||""),g=tg.match(/geri\s*(\d)/i),b=tg.match(/bt\s*37\s*(\d)/i);if(g&&+g[1]>=1&&+g[1]<=CABS)pl=[{t:"G",c:+g[1],r:0,mode:/^p\.?\s*i/.test(pm2)?"PI":"TL"}];else if(b&&+b[1]>=1&&+b[1]<=BTN)pl=[{t:"B",room:+b[1],side:""}]}
 if(!pl.length){if(o.loc==null)bad.push("Dòng "+o._i+": thiếu vị trí/buồng");return}
 const stIso=chD.toISOString(),pp=String(o.p||"").trim()||who,pp2=String(o.p2||"").trim()||p2of();
 let any=false;
@@ -1962,8 +1965,8 @@ pl.forEach(x=>{const base0={hs,stt,ten,ns,ch:chS,start:stIso,end:stIso,p:pp,p2:p
 if(x.t==="G"){const rec={...base0,c:x.c,r:x.r,mode:x.mode},k=kG(rec);if(have.has(k)){dup++;return}have.add(k);rec.id="i"+base+"_"+(n++);addG.push(rec);any=true}
 else{const rec={...base0,room:x.room,side:x.side},k=kB(rec);if(have.has(k)){dup++;return}have.add(k);rec.id="i"+base+"_"+(n++);addB.push(rec);any=true}});
 if(any)pts++});
-if(!addG.length&&!addB.length){askAlert({title:"Không có bệnh nhân để nhập",tone:"info",html:`<div>Đọc được ${rows.length} dòng nhưng không có dòng mới hợp lệ.</div><div style="margin-top:6px;color:var(--mu)">Trùng với dữ liệu đã có: ${dup}</div>${bad.length?`<div style="margin-top:6px;color:var(--r);font-size:13px">${bad.slice(0,5).map(esc).join("<br>")}</div>`:""}`});return}
-if(!await askConfirm({title:"Nhập bệnh nhân đã xong chu kỳ",ok:"Nhập "+(addG.length+addB.length)+" dòng",tone:"info",html:`<div>Sẽ thêm <b>${pts}</b> bệnh nhân vào mục <b>Hoàn thành</b> (cột Ra ghi “Updated”):</div><div style="margin-top:6px">• GERI (TL/PI): <b>${addG.length}</b> đĩa<br>• BT37: <b>${addB.length}</b> đĩa</div><div style="margin-top:6px;color:var(--mu);font-size:13px">Bỏ qua do trùng dữ liệu đã có: ${dup}</div>${bad.length?`<div style="margin-top:6px;color:var(--r);font-size:13px">${bad.slice(0,6).map(esc).join("<br>")}${bad.length>6?"<br>…":""}</div>`:""}`}))return;
+if(!addG.length&&!addB.length){askAlert({title:"Không có bệnh nhân để nhập",tone:"info",html:`<div>Đọc được ${rows.length} dòng nhưng không có dòng mới hợp lệ.</div><div style="margin-top:6px;color:var(--mu)">Trùng với dữ liệu đã có: ${dup}${sk()}</div>${bad.length?`<div style="margin-top:6px;color:var(--r);font-size:13px">${bad.slice(0,5).map(esc).join("<br>")}</div>`:""}`});return}
+if(!await askConfirm({title:"Nhập bệnh nhân đã xong chu kỳ",ok:"Nhập "+(addG.length+addB.length)+" dòng",tone:"info",html:`<div>Sẽ thêm <b>${pts}</b> bệnh nhân vào mục <b>Hoàn thành</b> (cột Ra ghi “Updated”):</div><div style="margin-top:6px">• GERI (TL/PI): <b>${addG.length}</b> đĩa<br>• BT37: <b>${addB.length}</b> đĩa</div><div style="margin-top:6px;color:var(--mu);font-size:13px">Bỏ qua do trùng dữ liệu đã có: ${dup}${sk()}</div>${bad.length?`<div style="margin-top:6px;color:var(--r);font-size:13px">${bad.slice(0,6).map(esc).join("<br>")}${bad.length>6?"<br>…":""}</div>`:""}`}))return;
 addG.forEach(r=>S.pts.push(r));addB.forEach(r=>S.bt.pts.push(r));
 save();drawPt();
 askAlert({title:"Đã nhập xong",tone:"info",html:`<div>Đã thêm <b>${addG.length}</b> đĩa GERI và <b>${addB.length}</b> đĩa BT37 vào danh sách Hoàn thành.</div>`})};
@@ -2287,14 +2290,22 @@ $("#bSrc").onclick=()=>{if(!gateWho("⚠ Vui lòng nhập tối thiểu 1 Ngư�
 function parseSrcRows(aoa){let h=-1,map=[];
 for(let i=0;i<Math.min(aoa.length,15);i++){const m=(aoa[i]||[]).map(sgIdx);if(m.filter(v=>v>=0).length>=3){h=i;map=m;break}}
 if(h<0)return null;
+const hd=(aoa[h]||[]).map(c=>norm(c).replace(/\s+/g," ")),iv=hd.indexOf("vo"),lc=hd.indexOf("vi tri");
+if(iv>=0)map=map.map((v,c)=>v===1&&c!==iv?-1:v);/* có cả cột "Tên" (tên gọi tắt) và "Vợ" (họ tên đầy đủ): lấy "Vợ" */
 const used=new Set();map=map.map(v=>v>=0&&!used.has(v)?(used.add(v),v):-1);
-const out=[];
+const out=[];out.loc=lc>=0;
 for(let i=h+1;i<aoa.length;i++){const r=aoa[i]||[],row=SG.map(()=>"");
 map.forEach((j,c)=>{if(j<0||r[c]==null)return;let v=String(r[c]).trim();
 if(j===2){const d=nsNorm(v);if(d)v=d}
 else if(j===3){const d=parseDate(v);if(d)v=dmy(d)}
 row[j]=v});
-if(!row[0]&&!row[1])continue;out.push(row)}
+if(!row[0]&&!row[1])continue;
+const loc=lc>=0&&r[lc]!=null?String(r[lc]).trim():"";
+if(loc){/* cột "vị trí": TL1.1 - TL | TL1.1 - PI | BT2 - ET4 ; nhiều đĩa cách nhau dấu phẩy → mỗi đĩa 1 dòng */
+const L=piLoc(loc);
+L.out.forEach(x=>{const q=row.slice();if(x.t==="G"){q[5]=x.mode;q[6]=x.c+"."+x.r}else{q[5]="BT37";q[6]=x.room+x.side}out.push(q)});
+L.bad.forEach(b=>{const q=row.slice();q[5]="";q[6]=b;out.push(q)})}
+else out.push(row)}
 return out}
 async function loadSrcFile(f){const info=$("#srcInfo");info.style.color="var(--mu)";
 if(!f)return;if(typeof XLSX==="undefined"){info.style.color="var(--r)";info.textContent="Chưa tải được thư viện Excel (cần kết nối mạng).";return}
@@ -2305,7 +2316,7 @@ if(!rows.length){info.style.color="var(--r)";info.textContent="File không có d
 let last=-1;G.forEach((r,i)=>{if(r.some(v=>String(v).trim()))last=i});
 const st=last+1;ensureRows(st+rows.length+1);rows.forEach((r,k)=>{G[st+k]=r});
 buildGrid();syncGrid();
-info.textContent=`Đã nhập ${rows.length} bệnh nhân từ "${f.name}". File không có Loại nuôi cấy và Buồng – hãy điền 2 cột này để cập nhật.`}
+info.textContent=rows.loc?`Đã đọc ${rows.length} đĩa từ "${f.name}" (Loại nuôi cấy và Buồng lấy từ cột “vị trí”). Kiểm tra cột Kết quả rồi bấm Xác nhận để cập nhật vào phần Đang nuôi.`:`Đã nhập ${rows.length} bệnh nhân từ "${f.name}". File không có Loại nuôi cấy và Buồng – hãy điền 2 cột này để cập nhật.`}
 catch(e){info.style.color="var(--r)";info.textContent="Không đọc được file: "+((e&&e.message)||"")}}
 $("#srcXl").onclick=()=>$("#srcFile").click();
 $("#srcFile").onchange=e=>{const f=e.target.files[0];e.target.value="";loadSrcFile(f)};
@@ -2424,7 +2435,7 @@ if(!hs&&!ten)w.err="Thiếu tên / MHS";else if(nsv===null)w.err="Ngày sinh sai
 return w}
 function btPtsRows(){const f=$("#xCab").value,td=todayStr();if(f&&f!=="BT37")return[];
 return S.bt.pts.map(r=>{const dd=r.ch&&!r.imp?Math.round((Date.parse(r.end?ymd(new Date(r.end)):td)-Date.parse(r.ch))/864e5):"";
-return[r.hs||"",r.ten||"",r.ns||"",r.ch?dmy(r.ch):"",r.stt||"","BT37",btNm(r.room),r.side==="T"?"Trái":"Phải",dd,r.p||"",r.p2||"",r.end?"Hoàn thành":"Đang nuôi"]})}
+return[r.hs||"",r.ten||"",r.ns||"",r.ch?dmy(r.ch):"",r.stt||"","BT37",btNm(r.room),r.side==="T"?"Trái":r.side==="P"?"Phải":"",dd,r.p||"",r.p2||"",r.end?"Hoàn thành":"Đang nuôi"]})}
 function btNowRows(rows){const stN={using:"Đang nuôi cấy",empty:"Trống",bad:"Sửa chữa"};for(let i=1;i<=BTN;i++){const x=S.bt.rooms[i];
 if(!x.pl.length){rows.push(["BT37",btNm(i),stN[x.st]||"","","","","","","","",""]);continue}
 x.pl.forEach(q=>{const dd=btDays(q);rows.push(["BT37",btNm(i)+" "+(q.side==="T"?"T":"P"),stN[x.st],"BT37 · "+btSd(q.side),q.hs||"",q.stt||"",q.ten||"",q.ns||"",q.ch?dmy(q.ch):"",dd===null?"":dd,dd!==null&&dd>=5&&dd<=7?"Cảnh báo N5-7":""])})}}
