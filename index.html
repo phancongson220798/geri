@@ -2536,7 +2536,7 @@ const FB_CFG={
   const btn=document.createElement("button");btn.className="ghost ib";btn.id="bAuth";btn.textContent="👤";btn.title="Đăng nhập";btn.setAttribute("aria-label","Tài khoản");
   const bar=document.querySelector("header .trow1");if(bar)bar.appendChild(btn);
 
-  let M,auth,db,ref,user=null,freshLogin=false,denied=false,timer=null,dirty=false,unsub=null,popped=false,AV=null;
+  let M,auth,db,ref,user=null,freshLogin=false,denied=false,timer=null,dirty=false,unsub=null,popped=false,AV=null,baseT=null,synced=false;
   let adminOK=false;
   const normEmail=e=>String(e||"").trim().toLowerCase();
   const lab=u=>u?String(u.email||""):"";
@@ -2544,9 +2544,11 @@ const FB_CFG={
 
   /* ---------- dữ liệu ---------- */
   const clean=o=>JSON.parse(JSON.stringify(o));
-  const payload=()=>clean({rooms:S.rooms,log:S.log,pts:S.pts,srcRows:(S.srcRows||[]).map(r=>JSON.stringify(r)),bt:S.bt,tl:S.tl||null,nv:(S.ui&&S.ui.nv)||{},t:Date.now()});
+  const payload=()=>clean({rooms:S.rooms,log:S.log,pts:S.pts,srcRows:(S.srcRows||[]).map(r=>JSON.stringify(r)),bt:S.bt,tl:S.tl||null,nv:(S.ui&&S.ui.nv)||{},t:Date.now(),base:baseT});
+  const put=async()=>{const p=payload();await M.setDoc(ref,p);baseT=p.t;return p};
   const fillRooms=()=>{for(let c=1;c<=CABS;c++)for(let r=1;r<=ROOMS;r++){const k=c+"-"+r;if(!S.rooms[k])S.rooms[k]={st:"empty",pl:[]};if(!S.rooms[k].pl)S.rooms[k].pl=[]}};
   const applyRemote=d=>{
+    baseT=(d&&typeof d.t==="number")?d.t:null;synced=true;
     S.rooms=d.rooms||S.rooms;S.log=d.log||[];S.pts=d.pts||[];if(d.bt)S.bt=d.bt;if(d.tl&&typeof d.tl==="object")S.tl=d.tl;if(d.nv&&typeof d.nv==="object"){S.ui=S.ui||{};S.ui.nv=Object.assign({},S.ui.nv||{},d.nv);try{localStorage.setItem("geri_nv_links",JSON.stringify(S.ui.nv))}catch(e){}}btFix();S.srcRows=(d.srcRows||[]).map(r=>{if(typeof r!=="string")return r;try{return JSON.parse(r)}catch(e){return[]}});
     fillRooms();
     G=Array.isArray(S.srcRows)?S.srcRows.map(r=>SG.map((_,j)=>String(r[j]||""))):[];ensureRows(10);
@@ -2570,15 +2572,15 @@ const FB_CFG={
     clearTimeout(timer);dirty=false;say("sync");
     document.querySelectorAll(".ov.show:not(.au):not(.dlgov)").forEach(o=>o.classList.remove("show"));
     wipeLocal();
-    try{await M.setDoc(ref,payload());say("ok");render();nthToast("🗑 Đã xóa toàn bộ dữ liệu")}
+    try{await put();say("ok");render();nthToast("🗑 Đã xóa toàn bộ dữ liệu")}
     catch(e){console.error(e);applyRemote(bk);say("err","Không xóa được: "+(e.code||e.message))}};
 
-  window.cloudPush=()=>{if(!authorized())return;dirty=true;clearTimeout(timer);timer=setTimeout(async()=>{
-    if(!authorized())return;
+  window.cloudPush=()=>{if(!authorized()||!synced)return;dirty=true;clearTimeout(timer);timer=setTimeout(async()=>{
+    if(!authorized()||!synced)return;
     say("sync");
-    try{await M.setDoc(ref,payload());dirty=false;say("ok")}
+    try{await put();dirty=false;say("ok")}
     catch(e){console.error(e);dirty=false;
-      if(e.code==="permission-denied"){denied=true;wipeLocal();syncLock()}
+      if(e.code==="permission-denied"){try{const s=await M.getDoc(ref);if(s.exists()){applyRemote(s.data());say("err","Dữ liệu đã được máy khác cập nhật, đã tải lại. Hãy thao tác lại.");return}}catch(e2){}denied=true;wipeLocal();syncLock()}
       else say("err","Lỗi lưu cloud: "+(e.code||e.message))}
   },800)};
 
@@ -2587,7 +2589,7 @@ const FB_CFG={
     unsub=M.onSnapshot(ref,snap=>{
       got=true;
       if(snap.metadata.hasPendingWrites)return;
-      if(!snap.exists()){window.cloudPush();return}          // project mới: đẩy dữ liệu đang có trên máy này lên lần đầu
+      if(!snap.exists()){if(!snap.metadata.fromCache){synced=true;baseT=null;say("err","Chưa có dữ liệu trên cloud")}return}          // project mới: đẩy dữ liệu đang có trên máy này lên lần đầu
       if(dirty)return;
       applyRemote(snap.data());
       say("ok");
@@ -2595,7 +2597,7 @@ const FB_CFG={
     },err=>{console.error(err);unsub=null;
       if(err.code==="permission-denied"){denied=true;wipeLocal();syncLock()}
       else say("err","Lỗi đọc dữ liệu: "+(err.code||err.message))})};
-  const stopSync=()=>{if(unsub){unsub();unsub=null}};
+  const stopSync=()=>{if(unsub){unsub();unsub=null}synced=false;baseT=null};
 
   /* ---------- màn hình đăng nhập (khóa toàn bộ app) ---------- */
   const ERR={"auth/invalid-email":"Email không hợp lệ.","auth/invalid-credential":"Sai email hoặc mật khẩu.","auth/wrong-password":"Sai email hoặc mật khẩu.","auth/user-not-found":"Sai email hoặc mật khẩu.","auth/email-already-in-use":"Email này đã được đăng ký. Hãy đăng nhập hoặc dùng “Quên mật khẩu”.","auth/weak-password":"Mật khẩu quá yếu (tối thiểu 6 ký tự).","auth/missing-password":"Hãy nhập mật khẩu.","auth/too-many-requests":"Thao tác quá nhiều lần, hãy thử lại sau ít phút.","auth/network-request-failed":"Lỗi mạng, hãy kiểm tra kết nối.","auth/operation-not-allowed":"Chưa bật đăng nhập Email/Password trong Firebase.","auth/admin-restricted-operation":"Đăng ký tài khoản mới đang bị tắt trong Firebase.","auth/password-does-not-meet-requirements":"Mật khẩu chưa đạt yêu cầu bảo mật của hệ thống.","auth/user-disabled":"Tài khoản đã bị khóa.","auth/requires-recent-login":"Hãy đăng nhập lại rồi thử lại."};
@@ -2772,7 +2774,7 @@ const FB_CFG={
     if(!user)return;
     if(!await askConfirm({title:"Đăng xuất?",tone:"warn",ok:"Đăng xuất",html:"<div>Đăng xuất tài khoản <b>"+esc(lab(user))+"</b>?</div><div style=\"margin-top:8px;color:var(--mu)\">Dữ liệu bệnh nhân sẽ được xóa khỏi bộ nhớ trình duyệt này.</div>"}))return;
     clearTimeout(timer);
-    if(dirty&&authorized()){try{await M.setDoc(ref,payload());dirty=false}catch(e){}}
+    if(dirty&&authorized()){try{await put();dirty=false}catch(e){}}
     M.signOut(auth)};
 
   const ACI={
