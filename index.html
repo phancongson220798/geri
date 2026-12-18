@@ -2586,6 +2586,29 @@ const FB_CFG={
     try{await put();say("ok");render();nthToast("🗑 Đã xóa toàn bộ dữ liệu")}
     catch(e){console.error(e);applyRemote(bk);say("err","Không xóa được: "+(e.code||e.message))}};
 
+  /* ---------- Sao lưu / Khôi phục TOÀN BỘ dữ liệu: CHỈ tài khoản quản trị ---------- */
+  const bkName=pre=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return pre+"_"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes())+".json"};
+  const bkSave=(p,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  const bkCnt=d=>({g:(d.pts||[]).length,b:((d.bt&&d.bt.pts)||[]).length,l:(d.log||[]).length,r:Object.values(d.rooms||{}).filter(x=>x&&x.st==="using").length});
+  const bkTxt=c=>"• GERI: <b>"+c.g+"</b> đĩa ("+c.r+" buồng đang nuôi)<br>• BT37: <b>"+c.b+"</b> đĩa<br>• Lịch sử thao tác: <b>"+c.l+"</b> dòng";
+  const backupAll=()=>{if(!isAdmin())return;
+    try{const p=payload();p.app="geri_humid";p.ver=1;p.exported=new Date().toISOString();p.by=lab(user);bkSave(p,bkName("geri_backup"));
+      const c=bkCnt(p);nthToast("💾 Đã tải file sao lưu: "+c.g+" đĩa GERI, "+c.b+" đĩa BT37")}
+    catch(e){console.error(e);askAlert({title:"Không sao lưu được",html:"<div>"+esc(e.message||"Lỗi không xác định")+"</div>"})}};
+  const restoreAll=()=>{if(!isAdmin())return;
+    const f=document.createElement("input");f.type="file";f.accept=".json,application/json";
+    f.onchange=async()=>{const file=f.files[0];if(!file||!isAdmin())return;let d;
+      try{d=JSON.parse(await file.text())}catch(e){return askAlert({title:"Không đọc được file",html:"<div>Đây không phải file sao lưu (.json) hợp lệ.</div>"})}
+      if(!d||typeof d!=="object"||!d.rooms||typeof d.rooms!=="object"||!Array.isArray(d.pts)||!d.bt||!Array.isArray(d.bt.pts))return askAlert({title:"File không đúng định dạng",html:"<div>File thiếu dữ liệu GERI / BT37. Chỉ dùng file do nút <b>Sao lưu</b> tạo ra.</div>"});
+      const when=d.exported?new Date(d.exported).toLocaleString("vi-VN"):"(không rõ)";
+      if(!await askConfirm({title:"Khôi phục dữ liệu từ file sao lưu?",tone:"warn",danger:true,ok:"Khôi phục",html:"<div>File: <b>"+esc(file.name)+"</b><br>Thời điểm sao lưu: <b>"+esc(when)+"</b></div><div style=\"margin-top:8px\">Dữ liệu trong file:<br>"+bkTxt(bkCnt(d))+"</div><div style=\"margin-top:8px\">Dữ liệu hiện tại (sẽ bị thay thế):<br>"+bkTxt(bkCnt(payload()))+"</div><div class=\"dnote\">Thay thế dữ liệu trên <b>cloud và mọi thiết bị</b>. Một file sao lưu của dữ liệu hiện tại sẽ tự tải về trước khi khôi phục.</div>"}))return;
+      if(!isAdmin())return;
+      const keep=baseT,old=payload();
+      try{bkSave(old,bkName("geri_truoc_khoi_phuc"))}catch(e){}
+      clearTimeout(timer);dirty=false;say("sync");
+      try{applyRemote({...d,t:keep});await put();say("ok");render();drawPt();nthToast("♻️ Đã khôi phục dữ liệu từ file sao lưu")}
+      catch(e){console.error(e);applyRemote({...old,t:keep});say("err","Không khôi phục được: "+(e.code||e.message))}};
+    f.click()};
   window.cloudPush=()=>{if(!authorized()||!synced)return;dirty=true;clearTimeout(timer);timer=setTimeout(async()=>{
     if(!authorized()||!synced)return;
     say("sync");
@@ -2801,7 +2824,7 @@ const FB_CFG={
     if(!user)return;
     if(MN){const same=MN._el===el;closeMenu();if(same)return}
     const m=document.createElement("div");m.className="acm";m.setAttribute("role","menu");m._el=el;
-    const AI=[["src","📝","Nhận bệnh"],["ch","📈","Biểu đồ"],...(isAdmin()?[["xl","📊","Xuất Excel"]]:[]),["ui","🎨","Giao diện"],...(isAdmin()?[["hist","🕘","Lịch sử thao tác"]]:[]),["pt","👥","Danh sách bệnh nhân"],["tl","📅","Đăng ký TL"],["geri","🧬","Nhập GERI"],["nav","🧭","Điều hướng GERI"],["pw","🔑","Đổi mật khẩu"]];if(isAdmin())AI.push(["imp","📥","IMPORT"],["empty","🗑","EMPTY"]);
+    const AI=[["src","📝","Nhận bệnh"],["ch","📈","Biểu đồ"],...(isAdmin()?[["xl","📊","Xuất Excel"]]:[]),["ui","🎨","Giao diện"],...(isAdmin()?[["hist","🕘","Lịch sử thao tác"]]:[]),["pt","👥","Danh sách bệnh nhân"],["tl","📅","Đăng ký TL"],["geri","🧬","Nhập GERI"],["nav","🧭","Điều hướng GERI"],["pw","🔑","Đổi mật khẩu"]];if(isAdmin())AI.push(["imp","📥","IMPORT"],["bak","💾","Sao lưu"],["rst","♻️","Khôi phục"],["empty","🗑","EMPTY"]);
     m.classList.add("wide");
     m.innerHTML='<div class="who"><small>Đang đăng nhập</small><b title="'+esc(lab(user))+'">'+esc(lab(user))+'</b></div>'
       +'<div class="acr">'+AI.map(i=>'<button type="button" role="menuitem" data-m="'+i[0]+'"><span class="ai">'+i[1]+'</span><span>'+i[2]+'</span></button>').join("")+'</div>'
@@ -2813,7 +2836,7 @@ const FB_CFG={
     if(up){m.style.bottom=(innerHeight-r.top+8)+"px";m.style.setProperty("--o","bottom right")}
     else{m.style.top=(r.bottom+8)+"px";m.style.setProperty("--o","top right")}
     const items=[...m.querySelectorAll("button")];
-    m.onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;closeMenu();const k=b.dataset.m;if((k==="xl"||k==="hist")&&!isAdmin())return;if(k==="pw")openPw();else if(k==="nav"){if(window.nvManage)window.nvManage()}else if(k==="empty")wipeAll();else if(k==="out")doLogout();else{const T={src:"#bSrc",ch:"#bCh",xl:"#bXl",ui:"#bUi",hist:"#bHist",pt:"#bPt",imp:"#bImp",tl:"#bTl",geri:"#bGeri"}[k],x=T&&document.querySelector(T);if(x)x.click()}};
+    m.onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;closeMenu();const k=b.dataset.m;if((k==="xl"||k==="hist")&&!isAdmin())return;if(k==="pw")openPw();else if(k==="nav"){if(window.nvManage)window.nvManage()}else if(k==="empty")wipeAll();else if(k==="bak")backupAll();else if(k==="rst")restoreAll();else if(k==="out")doLogout();else{const T={src:"#bSrc",ch:"#bCh",xl:"#bXl",ui:"#bUi",hist:"#bHist",pt:"#bPt",imp:"#bImp",tl:"#bTl",geri:"#bGeri"}[k],x=T&&document.querySelector(T);if(x)x.click()}};
     m._o=e=>{if(!m.contains(e.target)&&!el.contains(e.target))closeMenu()};
     m._k=e=>{
       if(e.key==="Escape"){e.preventDefault();closeMenu(true)}
