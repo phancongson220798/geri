@@ -2523,14 +2523,18 @@ const ping=async()=>{if(!navigator.onLine){set(true);return}const c=new AbortCon
 setInterval(ping,20000);if(!navigator.onLine)set(true)})();
 
 /* ===== FIREBASE: ĐĂNG NHẬP BẮT BUỘC → MỚI XEM / SỬA ĐƯỢC DỮ LIỆU ===== */
+/* ===== CẤU HÌNH FIREBASE: khi chuyển sang project mới, dán 6 giá trị của project mới vào FB_CFG bên dưới.
+   FB_DB: database "(default)" của project mới (loại Standard). Project cũ geri-5a93b dùng database tên "default". ===== */
+const FB_DB_OLD="default";
 const FB_CFG={
-  apiKey:"AIzaSyB4E_TeebnJFT6bv9reSFvNe5d-W53r550",
-  authDomain:"geri-5a93b.firebaseapp.com",
-  projectId:"geri-5a93b",
-  storageBucket:"geri-5a93b.firebasestorage.app",
-  messagingSenderId:"135459487741",
-  appId:"1:135459487741:web:8c54620a1b69b32d32a394"
+  apiKey:"AIzaSyAQOehnPeDu_D56_7uRvgiFGrfF-ADNUcQ",
+  authDomain:"geri-lab-2.firebaseapp.com",
+  projectId:"geri-lab-2",
+  storageBucket:"geri-lab-2.firebasestorage.app",
+  messagingSenderId:"638530507694",
+  appId:"1:638530507694:web:6aacf007eab1cfec20ae3f"
 };
+const FB_DB=(FB_CFG.projectId==="geri-5a93b")?FB_DB_OLD:"(default)";
 (async()=>{
   const st=document.createElement("div");
   st.className="cloudSt";
@@ -2609,14 +2613,34 @@ const FB_CFG={
       try{applyRemote({...d,t:keep});await put();say("ok");render();drawPt();nthToast("♻️ Đã khôi phục dữ liệu từ file sao lưu")}
       catch(e){console.error(e);applyRemote({...old,t:keep});say("err","Không khôi phục được: "+(e.code||e.message))}};
     f.click()};
-  window.cloudPush=()=>{if(!authorized()||!synced)return;dirty=true;clearTimeout(timer);timer=setTimeout(async()=>{
+  let pfAt=0;const pushFail=(e,reloaded)=>{const now=Date.now();if(now-pfAt<60000)return;pfAt=now;let kb="?";try{kb=Math.round(new Blob([JSON.stringify(payload())]).size/1024)}catch(x){}
+    askAlert({title:"Chưa lưu được lên cloud",tone:"warn",html:`<div>${e.code==="timeout"?"Không nhận được phản hồi từ Firestore sau 15 giây. Nguyên nhân thường gặp: <b>hết hạn mức ghi trong ngày</b> (gói Spark: 40.000 write units/ngày, mỗi lần lưu tốn xấp xỉ số KB của dữ liệu) hoặc mạng chặn <b>firestore.googleapis.com</b>.":"Mã lỗi: <b>"+esc(String(e.code||e.message||"?"))+"</b>"} · kích thước dữ liệu ≈ <b>${kb} KB</b> (giới hạn Firestore 1024 KB).</div><div style="margin-top:8px">${reloaded?"Màn hình đã được tải lại từ cloud nên thao tác vừa rồi <b>không được giữ</b>.":(e.code==="timeout"?"Thay đổi đang chờ gửi và sẽ tự lưu khi máy chủ nhận lại. <b>Giữ nguyên tab này, đừng F5 hoặc đóng trang.</b>":"Thao tác của bạn vẫn còn trên máy này. <b>Đừng bấm F5</b> – app tự thử lưu lại sau 10 giây.")}</div><div style="margin-top:8px;color:var(--mu);font-size:13px">Hãy chụp màn hình thông báo này gửi quản trị.</div>`})};
+  window.addEventListener("beforeunload",ev=>{if(dirty){ev.preventDefault();ev.returnValue=""}});
+  window.geriDiag=async()=>{
+    const T=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:"timeout >"+ms/1000+"s"}),ms))]);
+    const o={online:navigator.onLine,origin:location.origin,user:user&&user.email,synced,dirty,baseT,inflight};
+    let t=performance.now(),cloudT=null;
+    try{const sn=await T(M.getDocFromServer(ref),15000);const d=sn.exists()?sn.data():null;cloudT=d&&d.t;o.doc_read="OK "+Math.round(performance.now()-t)+" ms";o.cloud_t=cloudT;o.cloud_pts=d?(d.pts||[]).length:null;o.cloud_log=d?(d.log||[]).length:null}
+    catch(e){o.doc_read="LỖI "+(e.code||e.message)}
+    o.local_pts=S.pts.length;o.local_log=S.log.length;
+    if(dirty||inflight){o.doc_write="BỎ QUA: đang có thay đổi chưa lưu"}
+    else if(cloudT!==baseT){o.doc_write="BỎ QUA: dữ liệu máy này khác bản trên cloud (cloud_t≠baseT) – không ghi để tránh ghi đè"}
+    else{t=performance.now();try{const p=payload();o.payload_KB=Math.round(new Blob([JSON.stringify(p)]).size/1024);await T(M.setDoc(ref,p),30000);baseT=p.t;o.doc_write="OK "+Math.round(performance.now()-t)+" ms"}catch(e){o.doc_write="LỖI "+(e.code||e.message)}}
+    console.table(o);
+    try{askAlert({title:"Kết quả chẩn đoán Firestore",tone:"info",html:"<div style=\"font-size:13px;line-height:1.6;text-align:left\">"+Object.entries(o).map(([k,v])=>"<b>"+esc(k)+"</b>: "+esc(String(v))).join("<br>")+"</div>"})}catch(e){}
+    return o};
+  let inflight=false,ver=0;
+  window.cloudPush=()=>{if(!authorized()||!synced)return;dirty=true;ver++;clearTimeout(timer);timer=setTimeout(async function run(){
     if(!authorized()||!synced)return;
-    say("sync");
-    try{await put();dirty=false;say("ok")}
-    catch(e){console.error(e);dirty=false;
-      if(e.code==="permission-denied"){try{const s=await M.getDoc(ref);if(s.exists()){applyRemote(s.data());say("err","Dữ liệu đã được máy khác cập nhật, đã tải lại. Hãy thao tác lại.");return}}catch(e2){}denied=true;wipeLocal();syncLock()}
-      else say("err","Lỗi lưu cloud: "+(e.code||e.message))}
-  },800)};
+    if(inflight){timer=setTimeout(run,3000);return}
+    inflight=true;const my=ver;say("sync");
+    const wd=setTimeout(()=>{say("err","Máy chủ không phản hồi – đừng tải lại trang");pushFail({code:"timeout"},false)},15000);
+    try{await put();clearTimeout(wd);if(ver===my){dirty=false;say("ok")}}
+    catch(e){clearTimeout(wd);console.error(e);
+      if(e.code==="permission-denied"){dirty=false;try{const s=await M.getDoc(ref);if(s.exists()){applyRemote(s.data());say("err","Máy chủ từ chối lưu – đã tải lại dữ liệu cloud");pushFail(e,true);return}}catch(e2){}denied=true;wipeLocal();syncLock()}
+      else{dirty=true;say("err","CHƯA LƯU ĐƯỢC ("+(e.code||e.message)+") – đừng tải lại trang");pushFail(e,false);clearTimeout(timer);timer=setTimeout(()=>window.cloudPush(),10000)}}
+    finally{inflight=false}
+  },2500)};
 
   const startSync=()=>{if(unsub)return;
     let got=false;setTimeout(()=>{if(!got&&unsub)say("err","Chưa kết nối được Firestore (kiểm tra database / rules)")},12000);
@@ -2895,7 +2919,7 @@ const FB_CFG={
     const [x,y,z]=await Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-firestore.js")]);
     M={...x,...y,...z};
   }catch(e){authUI("fail");return}
-  const app=M.initializeApp(FB_CFG);auth=M.getAuth(app);db=M.getFirestore(app,"default");ref=M.doc(db,"geri","state");
+  const app=M.initializeApp(FB_CFG);auth=M.getAuth(app);db=M.initializeFirestore(app,{experimentalAutoDetectLongPolling:true},FB_DB);try{if(/[?&#]gdebug/.test(location.href)||localStorage.getItem("geri_debug")==="1")M.setLogLevel("debug")}catch(e){}ref=M.doc(db,"geri","state");
   auth.languageCode="vi";
   /* Thiết bị lạ: phiên đăng nhập chỉ được công nhận trên thiết bị đã đăng nhập bằng mật khẩu tại chính thiết bị đó */
   const TK=uid=>"geri_trust_"+uid;
